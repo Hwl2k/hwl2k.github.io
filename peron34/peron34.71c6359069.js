@@ -4026,7 +4026,7 @@ const FP = { want: 60, iv: 16.7, push: false, native: false, prev: 0, cost: 4, r
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, canPush = () => window.__PUSH || IOS && typeof OffscreenCanvas !== 'undefined' && 'transferControlToOffscreen' in HTMLCanvasElement.prototype;
 const goal = () => FP.want === 120 && (FP.native || FP.push) ? Math.max(8.34, FP.native ? FP.iv : 0) : Math.max(16.67, FP.iv);
 async function measureHz() { // the shortest steady step between display callbacks
-  const d = []; let l = 0; for (let i = 0; i < 26; i++) { const t = await new Promise(r => requestAnimationFrame(r)); if (l) d.push(t - l); l = t; } d.sort((a, b) => a - b); const m = d[d.length >> 2]; if (m > 2) { FP.iv = m; FP.native = m < 11.6; }
+  const d = []; let l = 0; const end = performance.now() + 900; for (let i = 0; i < 26; i++) { const t = await Promise.race([new Promise(r => requestAnimationFrame(r)), wait(150)]); if (!t) { l = 0; if (performance.now() > end) break; continue; } if (l) d.push(t - l); l = t; } if (d.length < 8) return; d.sort((a, b) => a - b); const m = d[d.length >> 2]; if (m > 2) { FP.iv = m; FP.native = m < 11.6; }
 }
 const proMotion = () => { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height); return IOS && [[402, 874], [420, 912], [440, 956]].some(q => q[0] === a && q[1] === b); }; // iPhone sizes that only exist with a 120 Hz screen
 const QL = { load: .8, n: 0, hold: 0, max: 1, min: .5, cap: 9, up: 0, flat: 0, thr: 1, lv: 0 };
