@@ -4174,7 +4174,7 @@ function placeCamera(dt) {
   CAM.u = PL.u + sx; CAM.y = PL.cy + PL.ec + Math.abs(Math.sin(ph)) * .028 * PL.bob - .014 * PL.bob + sy; CAM.s = PL.s + sf; CAM.yaw = PL.yaw; CAM.pitch = PL.pitch + pi; CAM.roll = ro;
 }
 function lights() { // headlights and window light
-  let h = null, b = 1e9; for (const t of TRAINS) { const f = t.s + t.dir * (t.n * CARL / 2 + .6), d = Math.abs(f - CAM.s) - (t === PL.train ? 1e4 : 0); if (d < b && (t.v > .2 || t === PL.train || t.st !== 'dep')) { b = d; h = { u: t.side * trackT(RT, f), y: .55, s: f, dir: t.dir, I: (t.manual ? (CBS.off && GM_.drive ? 1.2 : 11) : 8) * (t.ln === 'MB' && !SKY.night ? .06 : 1) }; } }
+  let h = null, b = 1e9; for (const t of TRAINS) { const f = t.s + t.dir * (t.n * CARL / 2 + .6), d = Math.abs(f - CAM.s) - (t === PL.train ? 1e4 : 0); if (d < b && (t.v > .2 || t === PL.train || t.st !== 'dep')) { b = d; h = { u: t.side * trackT(RT, f), y: t.ln === 'MB' ? .8 : .55, s: f, dir: t.dir, I: (t.manual ? (CBS.off && GM_.drive ? 1.2 : 11) : 8) * (t.ln === 'MB' ? SKY.night ? 2.2 : .06 : 1) }; } }
   RD.head = h; const t = PL.train || (GM_.drive && GM_.drive.t), m = t || TRAINS.find(q => Math.abs(q.s - CAM.s) < 300); RD.tl = m ? { s: m.s, h: m.n * CARL / 2, I: 1.15, u: m.side * trackT(RT, m.s) } : null; RD.ride = t || null;
   RD.hideCab = 0;
 }
