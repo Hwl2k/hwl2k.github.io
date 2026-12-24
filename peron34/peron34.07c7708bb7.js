@@ -249,7 +249,7 @@ const VS = UBLK + `
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNrm; layout(location=2) in vec2 aUV; layout(location=3) in vec4 aCol; layout(location=4) in uvec4 aMat;
 layout(location=5) in vec4 iPos; layout(location=6) in vec4 iPar; layout(location=7) in vec4 iA; layout(location=8) in vec4 iB;
 uniform sampler2D uCurve; uniform highp sampler2D uBone;
-out vec3 vP,vL,vN,vV,vW; out vec2 vUV; out vec4 vC; flat out ivec2 vM;
+out vec3 vP,vl,vN,vV,vW; out vec2 vUV,vm; out vec4 vC; // no flat outputs: Direct3D and Metal drivers need a slow extra stage for those, so ids travel as plain numbers and are rounded again
 vec3 rx(vec3 p,vec2 pv,float a){float y=p.y-pv.x,s=p.z-pv.y,c=cos(a),n=sin(a);return vec3(p.x,pv.x+y*c+s*n,pv.y+s*c-y*n);}
 vec3 rn(vec3 p,float a){float c=cos(a),n=sin(a);return vec3(p.x,p.y*c+p.z*n,p.z*c-p.y*n);}
 vec4 curve(float s){float t=clamp((s+512.)*.25,0.,255.99);int i=int(t);return mix(texelFetch(uCurve,ivec2(i,0),0),texelFetch(uCurve,ivec2(i+1,0),0),fract(t));}
@@ -298,9 +298,9 @@ void main(){
   int zn=int(aMat.y); if(iPar.w<254.5)zn=int(iPar.w+.5);
   if(fl==12&&zn==16){ float k=max(0.,p.y-ip.y-.15); p.xz+=uTL.yz*k*k*vec2(1.1,1.4); } // riders give way a little when the train pulls, brakes or leans
   if(fl==13){ float k=max(0.,p.y-ip.y-1.6),w=sin(uTime*1.15+ip.x*.21+ip.z*.17)+.55*sin(uTime*2.7+ip.x*.6+p.y*1.3); p.xz+=vec2(w,.6*sin(uTime*1.7+ip.z*.3+p.x))*k*.014*uTL.w; } // wind
-  vL=p-uLOrg.xyz; vec3 q=p+uOrg.xyz; q.x+=mix(uShift.z,uShift.w,smoothstep(uShift.x,uShift.y,q.z)); if(zn==7){ if(q.z>uSt.x&&q.z<uSt.y){zn=int(uEZ.x);vL=vec3(q.xy,q.z-uZS.x);} else if(q.z>uSt.z&&q.z<uSt.w){zn=int(uEZ.y);vL=vec3(q.xy,q.z-uZS.y);} else {zn=int(uEZ.z);vL=vec3(q.x-uZS.w,q.y,q.z-uZS.z);} } else if(zn<8)zn+=int(uD[5].y);
-  vUV=aUV+uvo; float zc=clamp(q.z,uD[6].z,uD[6].w),dz=zc-q.z; q.z=zc; vL.z+=dz; vUV.x+=dz; // stretches of tunnel end exactly where they should
-  vP=q; vN=n; vC=vec4(pow(max(col.rgb,0.),vec3(2.2)),col.a); vM=ivec2(int(aMat.x)+int(uD[5].x),zn);
+  vl=p-uLOrg.xyz; vec3 q=p+uOrg.xyz; q.x+=mix(uShift.z,uShift.w,smoothstep(uShift.x,uShift.y,q.z)); if(zn<7)zn+=int(uD[5].y); // 7: the surroundings, sorted out per pixel
+  vUV=aUV+uvo; float zc=clamp(q.z,uD[6].z,uD[6].w),dz=zc-q.z; q.z=zc; vl.z+=dz; vUV.x+=dz; // stretches of tunnel end exactly where they should
+  vP=q; vN=n; vC=vec4(pow(max(col.rgb,0.),vec3(2.2)),col.a); vm=vec2(int(aMat.x)+int(uD[5].x),zn);
   vec4 c=curve(q.z); float ct=cos(c.w),st=sin(c.w);
   vec3 W=vec3(c.x+q.x*ct,q.y+c.z,-(c.y-q.x*st)); // world, camera tangent frame
   if(iPar.w>299.){ // a rigid car body: it sits on its two bogies and cuts the corner instead of bending with the track
@@ -311,10 +311,10 @@ void main(){
   gl_Position.z=max(gl_Position.z,-.999);
 #endif
 }`;
-const FS_SH = `in vec2 vUV; flat in ivec2 vM; uniform sampler2D uMatT,uLeaf;
+const FS_SH = `in vec2 vUV,vm; uniform sampler2D uMatT,uLeaf;
 void main(){
 #if SHP==3
- int p=int(texelFetch(uMatT,ivec2(4,vM.x),0).w+.5); if(p==34){ if(texture(uLeaf,vUV).a<.38)discard; } else if(p==32||p==16||p==11||p==12||p==30)discard; /* people keep their full outline */
+ int p=int(texelFetch(uMatT,ivec2(4,int(vm.x+.5)),0).w+.5); if(p==34){ if(texture(uLeaf,vUV).a<.38)discard; } else if(p==32||p==16||p==11||p==12||p==30)discard; /* people keep their full outline */
 #endif
 }`;
 
@@ -335,7 +335,9 @@ vec3 skyCol(vec3 d,vec3 sun,vec3 zen,vec3 hor,vec3 sc){
 }`;
 
 const FS = UBLK + `
-in vec3 vP,vL,vN,vV,vW; in vec2 vUV; in vec4 vC; flat in ivec2 vM;
+in vec3 vP,vl,vN,vV,vW; in vec2 vUV,vm; in vec4 vC;
+ivec2 vM; vec3 vL; // material row and light zone, position inside that zone
+void ids(){ vM=ivec2(vm+.5); vL=vl; if(vM.y==7){ if(vP.z>uSt.x&&vP.z<uSt.y){vM.y=int(uEZ.x);vL=vec3(vP.xy,vP.z-uZS.x);} else if(vP.z>uSt.z&&vP.z<uSt.w){vM.y=int(uEZ.y);vL=vec3(vP.xy,vP.z-uZS.y);} else {vM.y=int(uEZ.z);vL=vec3(vP.x-uZS.w,vP.y,vP.z-uZS.z);} } }
 layout(location=0) out vec4 O;
 uniform highp sampler2DShadow uSmap;
 uniform sampler2D uMatT,uLit,uRefl; uniform sampler2DArray uDet,uGrid;
@@ -379,7 +381,7 @@ float grid1(vec2 uv,vec2 sz,float g,out vec2 ci,out vec2 f,float bond){ // retur
   vec2 q=uv/sz; if(bond!=0.)q.x+=floor(q.y)*bond; ci=floor(q); f=fract(q)*sz; vec2 e=min(f,sz-f),fw=fwidth(uv)*.8+1e-5; vec2 c=1.-smoothstep(vec2(g*.5)-fw,vec2(g*.5)+fw,e);
   vec2 av=vec2(g)/sz; c=mix(c,av,smoothstep(.25,.9,fw/sz)); return max(c.x,c.y);
 }
-void main(){
+void main(){ ids();
   vec4 m0=mt(0),m7=mt(7),m4=vec4(0.); int fl=int(m7.w+.5),zn=vM.y,pat=0; // m7: specular, metal, polish, flags (1 detail map, 2 pattern or glow)
   float dist=length(vV); vec3 alb=m0.rgb*vC.rgb,N=normalize(vN),V=vV/dist,emi=vec3(0.); if(!gl_FrontFacing)N=-N;
   float rough=m0.a,spec=m7.x,metal=m7.y,reflK=m7.z,ao=vC.a,alpha=1.; vec2 uv=vUV; vec3 Nd=N; if((fl&2)!=0){m4=mt(4);emi=m4.rgb*vC.rgb;pat=int(m4.w+.5);}
@@ -526,9 +528,12 @@ void main(){
 
 // mirror image for polished floors: average colours and diffuse light only, it is blurred anyway
 const FS_REFL = UBLK + `
-in vec3 vP,vL,vN,vV; in vec2 vUV; in vec4 vC; flat in ivec2 vM; layout(location=0) out vec4 O;
+in vec3 vP,vl,vN; in vec2 vUV,vm; in vec4 vC; layout(location=0) out vec4 O;
+ivec2 vM; vec3 vL; // material row and light zone, position inside that zone
+void ids(){ vM=ivec2(vm+.5); vL=vl; if(vM.y==7){ if(vP.z>uSt.x&&vP.z<uSt.y){vM.y=int(uEZ.x);vL=vec3(vP.xy,vP.z-uZS.x);} else if(vP.z>uSt.z&&vP.z<uSt.w){vM.y=int(uEZ.y);vL=vec3(vP.xy,vP.z-uZS.y);} else {vM.y=int(uEZ.z);vL=vec3(vP.x-uZS.w,vP.y,vP.z-uZS.z);} } }
+
 uniform sampler2D uMatT,uLit,uAtlas,uAds,uLed; uniform sampler2DArray uGrid;
-void main(){
+void main(){ ids();
   vec4 a=texelFetch(uMatT,ivec2(8,vM.x),0),m4=texelFetch(uMatT,ivec2(4,vM.x),0); int pat=int(m4.w+.5),zn=vM.y; vec3 alb=a.rgb*vC.rgb,emi=m4.rgb*vC.rgb,N=normalize(vN); if(!gl_FrontFacing)N=-N;
   if(pat==11||pat==12){ vec4 t=pat==11?texture(uAtlas,vUV):texture(uAds,vUV); alb=mix(a.rgb*.3,t.rgb*t.rgb,t.a)*vC.rgb; emi=alb*m4.x; } else if(pat==18||pat==17){ vec3 t=pat==18?texture(uLed,vUV).rgb:vec3(.2); alb=vec3(.01); emi=t*t*m4.x; }
   else if(pat==13){ vec4 m2=texelFetch(uMatT,ivec2(2,vM.x),0); if(m2.x>0.){ float f=abs(fract((vL.z-m2.z)/m2.x)-.5)*m2.x,h=m2.x*m2.y*.5; emi*=smoothstep(h+.05,h-.05,f); } } else if(pat==9)emi=alb*.08;
