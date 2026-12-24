@@ -6,7 +6,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="192x192" href="img/simge-192.png"><link rel="apple-touch-icon" href="img/simge-180.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Peron 34"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preload" href="peron34.6e958a1dc4.js" as="fetch" crossorigin><link rel="preload" href="people.55555cca98.json" as="fetch" crossorigin>
+<link rel="preload" href="peron34.86281fd792.js" as="fetch" crossorigin><link rel="preload" href="people.55555cca98.json" as="fetch" crossorigin>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101113">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;600;700&family=Instrument+Sans:wght@500;600;700&family=Open+Sans:wght@400;500;700;800&display=swap">
@@ -118,12 +118,12 @@ button{transition:transform .32s var(--spring),background-color .2s,opacity .2s,
 </style>
 <div id="fade"><div><p></p><i><b></b></i></div></div>
 <script>
-(()=>{const B=document.getElementById('boot'),bar=B.querySelector('u'),tx=B.querySelector('span'),N=5516616;let got=0;
+(()=>{const B=document.getElementById('boot'),bar=B.querySelector('u'),tx=B.querySelector('span'),N=5518593;let got=0;
 const show=()=>{const k=Math.min(1,got/N);bar.style.transform='scaleX('+k+')';tx.textContent=k<1?'Yükleniyor %'+Math.floor(k*100):'Hazırlanıyor';};
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!r.body||!r.body.getReader){const t=await r.text();got+=new Blob([t]).size;show();return t;}const d=r.body.getReader(),p=[];for(;;){const {done,value}=await d.read();if(done)break;p.push(value);got+=value.length;show();}return new Blob(p).text();};
 const fail=()=>{tx.textContent='Oyun yüklenemedi. İnternetini kontrol edip yeniden dene.';const b=document.createElement('button');b.textContent='Yeniden dene';b.onclick=()=>location.reload();tx.after(b);};
 if(self!==top){const a=document.createElement('a');a.className='q';a.href='https://hwl2k.github.io/peron34/';a.target='_blank';a.rel='noopener';a.textContent='Tam ekranda aç';document.getElementById('sb').appendChild(a);}
-Promise.all([get('peron34.6e958a1dc4.js'),get('people.55555cca98.json')]).then(async([g,p])=>{tx.textContent='Hazırlanıyor';if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r,{once:true}));const d=document.createElement('script');d.type='application/json';d.id='ppl';d.textContent=p;document.body.appendChild(d);await new Promise(r=>setTimeout(r,40));const s=document.createElement('script');s.textContent=g;document.body.appendChild(s);B.classList.add('off');setTimeout(()=>B.remove(),600);}).catch(e=>{console.error(e);fail();});
+Promise.all([get('peron34.86281fd792.js'),get('people.55555cca98.json')]).then(async([g,p])=>{tx.textContent='Hazırlanıyor';if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r,{once:true}));const d=document.createElement('script');d.type='application/json';d.id='ppl';d.textContent=p;document.body.appendChild(d);await new Promise(r=>setTimeout(r,40));const s=document.createElement('script');s.textContent=g;document.body.appendChild(s);B.classList.add('off');setTimeout(()=>B.remove(),600);}).catch(e=>{console.error(e);fail();});
 })();
 </script>
 <!--
